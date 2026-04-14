@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Listado – DCC Comunidad</title>
+  <style>
+    body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+    nav { margin-bottom: 2rem; }
+    nav a { margin-right: 1rem; }
+    .filtros { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .filtros label { display: block; font-size: 0.85rem; margin-bottom: 0.2rem; }
+    .filtros input, .filtros select { padding: 0.35rem; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; font-size: 0.9rem; }
+    th { background: #f0f0f0; cursor: pointer; }
+    th:hover { background: #e0e0e0; }
+    .paginacion { margin-top: 1rem; display: flex; gap: 0.5rem; align-items: center; }
+    .paginacion button { padding: 0.3rem 0.7rem; cursor: pointer; }
+    .paginacion button:disabled { opacity: 0.4; cursor: default; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="index.html">Inicio</a>
+    <a href="registro.html">Registro</a>
+    <a href="actividades.html">Actividades</a>
+    <a href="listado.html">Miembros</a>
+    <a href="metricas.html">Métricas</a>
+  </nav>
+
+  <h1>Listado de Miembros</h1>
+
+  <!-- Filtros: se aplican en tiempo real al escribir o cambiar selección -->
+  <div class="filtros">
+    <div>
+      <label for="filtro-nombre">Nombre o apellido</label>
+      <input type="text" id="filtro-nombre" placeholder="Buscar...">
+    </div>
+    <div>
+      <label for="filtro-tipo">Tipo</label>
+      <select id="filtro-tipo">
+        <option value="">Todos</option>
+        <option value="pregrado">Pregrado</option>
+        <option value="postgrado">Postgrado</option>
+        <option value="funcionario">Funcionario/a</option>
+        <option value="academico">Académico/a</option>
+      </select>
+    </div>
+    <div>
+      <label for="filtro-contacto">Email o teléfono</label>
+      <input type="text" id="filtro-contacto" placeholder="Buscar...">
+    </div>
+    <div>
+      <label for="por-pagina">Por página</label>
+      <select id="por-pagina">
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+        <option value="20">20</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Encabezados clicables para ordenar por columna -->
+  <table>
+    <thead>
+      <tr>
+        <th data-col="nombre">Nombre ↕</th>
+        <th data-col="apellido">Apellido ↕</th>
+        <th data-col="tipo">Tipo ↕</th>
+        <th data-col="email">Email ↕</th>
+        <th>Teléfono</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <p id="sin-resultados" style="display:none; color:#666;">No se encontraron miembros.</p>
+
+  <div class="paginacion">
+    <button id="btn-ant" disabled>← Anterior</button>
+    <span id="info-pagina"></span>
+    <button id="btn-sig">Siguiente →</button>
+  </div>
+
+  <script>
+    /*
+     * Datos estáticos de ejemplo.
+     * En una versión real vendrían de una base de datos.
+     */
+    const miembros = [
+      { nombre: 'Ana',      apellido: 'García',   tipo: 'pregrado',    email: 'ana@uchile.cl',       telefono: '+56 9 1111 1111' },
+      { nombre: 'Carlos',   apellido: 'López',    tipo: 'postgrado',   email: 'carlos@uchile.cl',    telefono: '+56 9 2222 2222' },
+      { nombre: 'Beatriz',  apellido: 'Martínez', tipo: 'academico',   email: 'bmart@dcc.uchile.cl', telefono: '' },
+      { nombre: 'Diego',    apellido: 'Pérez',    tipo: 'funcionario', email: 'dperez@dcc.uchile.cl',telefono: '+56 9 3333 3333' },
+      { nombre: 'Elena',    apellido: 'Rojas',    tipo: 'pregrado',    email: 'erojas@uchile.cl',    telefono: '' },
+      { nombre: 'Felipe',   apellido: 'Soto',     tipo: 'postgrado',   email: 'fsoto@uchile.cl',     telefono: '+56 9 4444 4444' },
+      { nombre: 'Gabriela', apellido: 'Núñez',    tipo: 'academico',   email: 'gnunez@dcc.uchile.cl',telefono: '' },
+      { nombre: 'Héctor',   apellido: 'Vega',     tipo: 'pregrado',    email: 'hvega@uchile.cl',     telefono: '+56 9 5555 5555' },
+      { nombre: 'Isabel',   apellido: 'Morales',  tipo: 'funcionario', email: 'imoral@dcc.uchile.cl',telefono: '+56 9 6666 6666' },
+      { nombre: 'Javier',   apellido: 'Castro',   tipo: 'pregrado',    email: 'jcast@uchile.cl',     telefono: '' },
+      { nombre: 'Karen',    apellido: 'Flores',   tipo: 'postgrado',   email: 'kflor@uchile.cl',     telefono: '+56 9 7777 7777' },
+      { nombre: 'Luis',     apellido: 'Herrera',  tipo: 'academico',   email: 'lherr@dcc.uchile.cl', telefono: '' },
+      { nombre: 'María',    apellido: 'Jiménez',  tipo: 'pregrado',    email: 'mjim@uchile.cl',      telefono: '+56 9 8888 8888' },
+      { nombre: 'Nicolás',  apellido: 'Romero',   tipo: 'funcionario', email: 'nrome@dcc.uchile.cl', telefono: '' },
+      { nombre: 'Olivia',   apellido: 'Torres',   tipo: 'pregrado',    email: 'otorr@uchile.cl',     telefono: '+56 9 9999 9999' },
+    ];
+
+    // Estado de la tabla: página actual, columna y dirección de orden
+    let pagina   = 1;
+    let ordenCol = 'nombre';
+    let ordenAsc = true;
+
+    /*
+     * filtrar()
+     * Lee los valores de los tres filtros y devuelve un subconjunto
+     * de miembros que cumplen todas las condiciones simultáneamente.
+     * Luego ordena el resultado y llama a renderizar().
+     */
+    function filtrar() {
+      const nombre   = document.getElementById('filtro-nombre').value.toLowerCase();
+      const tipo     = document.getElementById('filtro-tipo').value;
+      const contacto = document.getElementById('filtro-contacto').value.toLowerCase();
+
+      const resultado = miembros.filter(m => {
+        const nombreCompleto = (m.nombre + ' ' + m.apellido).toLowerCase();
+        const contactoStr    = (m.email + ' ' + m.telefono).toLowerCase();
+        return (!nombre   || nombreCompleto.includes(nombre))
+            && (!tipo     || m.tipo === tipo)
+            && (!contacto || contactoStr.includes(contacto));
+      });
+
+      pagina = 1; // Al filtrar se vuelve a la primera página
+      renderizar(resultado);
+    }
+
+    /*
+     * renderizar(datos)
+     * Recibe el array filtrado, lo ordena según el estado actual,
+     * calcula la página y dibuja las filas correspondientes en el tbody.
+     * También actualiza los botones de paginación y el contador.
+     */
+    function renderizar(datos) {
+      // Ordenar por la columna activa
+      datos.sort((a, b) => {
+        const va = a[ordenCol] || '';
+        const vb = b[ordenCol] || '';
+        return ordenAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+      });
+
+      const porPag = parseInt(document.getElementById('por-pagina').value);
+      const total  = datos.length;
+      const paginas = Math.ceil(total / porPag) || 1;
+      if (pagina > paginas) pagina = paginas;
+
+      // Slice del array para mostrar solo la página actual
+      const inicio = (pagina - 1) * porPag;
+      const slice  = datos.slice(inicio, inicio + porPag);
+
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = '';
+      slice.forEach(m => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${m.nombre}</td><td>${m.apellido}</td><td>${m.tipo}</td>
+          <td>${m.email}</td><td>${m.telefono || '—'}</td>`;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('sin-resultados').style.display = total === 0 ? 'block' : 'none';
+      document.getElementById('info-pagina').textContent = `Página ${pagina} de ${paginas} (${total} miembros)`;
+      document.getElementById('btn-ant').disabled = pagina === 1;
+      document.getElementById('btn-sig').disabled = pagina === paginas;
+
+      // Guardar datos filtrados para usar en la paginación
+      tbody.dataset.total = total;
+      window._datosFiltrados = datos; // Necesario para paginar sin re-filtrar
+    }
+
+    /*
+     * Ordenamiento por columna al hacer clic en el encabezado.
+     * Si se hace clic en la misma columna, invierte la dirección.
+     * Si es una columna nueva, ordena ascendente por defecto.
+     */
+    document.querySelectorAll('th[data-col]').forEach(th => {
+      th.addEventListener('click', function () {
+        const col = this.dataset.col;
+        if (ordenCol === col) ordenAsc = !ordenAsc;
+        else { ordenCol = col; ordenAsc = true; }
+        renderizar(window._datosFiltrados);
+      });
+    });
+
+    // Aplicar filtros en tiempo real al escribir o cambiar selección
+    ['filtro-nombre', 'filtro-tipo', 'filtro-contacto', 'por-pagina'].forEach(id => {
+      document.getElementById(id).addEventListener('input', filtrar);
+      document.getElementById(id).addEventListener('change', filtrar);
+    });
+
+    // Paginación: avanzar o retroceder página
+    document.getElementById('btn-ant').addEventListener('click', () => { pagina--; renderizar(window._datosFiltrados); });
+    document.getElementById('btn-sig').addEventListener('click', () => { pagina++; renderizar(window._datosFiltrados); });
+
+    // Carga inicial
+    filtrar();
+  </script>
+</body>
+</html>

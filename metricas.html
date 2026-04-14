@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Métricas – DCC Comunidad</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+    nav { margin-bottom: 2rem; }
+    nav a { margin-right: 1rem; }
+    h2 { margin: 2rem 0 0.5rem; }
+    .indicadores { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    .indicador { border: 1px solid #ccc; padding: 0.75rem 1.25rem; text-align: center; min-width: 120px; }
+    .indicador strong { display: block; font-size: 1.8rem; }
+    .graficos { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .graficos div { border: 1px solid #ccc; padding: 1rem; }
+    @media (max-width: 560px) { .graficos { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="index.html">Inicio</a>
+    <a href="registro.html">Registro</a>
+    <a href="actividades.html">Actividades</a>
+    <a href="listado.html">Miembros</a>
+    <a href="metricas.html">Métricas</a>
+  </nav>
+
+  <h1>Métricas e Indicadores</h1>
+
+  <!-- Indicadores numéricos: resumen rápido de los datos más relevantes -->
+  <div class="indicadores">
+    <div class="indicador"><strong id="total-miembros"></strong>Miembros</div>
+    <div class="indicador"><strong id="total-actividades"></strong>Actividades</div>
+    <div class="indicador"><strong id="promedio"></strong>Promedio act./miembro</div>
+    <div class="indicador"><strong id="cat-frecuente"></strong>Categoría más frecuente</div>
+  </div>
+
+  <!-- Gráficos generados con Chart.js a partir de datos estáticos -->
+  <div class="graficos">
+    <div><h2>Miembros por tipo</h2><canvas id="g-tipos"></canvas></div>
+    <div><h2>Actividades por categoría</h2><canvas id="g-categorias"></canvas></div>
+    <div><h2>Actividades por tipo de miembro</h2><canvas id="g-act-tipo"></canvas></div>
+    <div><h2>Miembros registrados por mes</h2><canvas id="g-meses"></canvas></div>
+  </div>
+
+  <script>
+    /*
+     * Datos estáticos de ejemplo.
+     * En una versión real estos vendrían de una base de datos.
+     * Cada miembro tiene tipo y mes de registro.
+     * Cada actividad tiene categoría y el tipo del miembro que la registró.
+     */
+    const miembros = [
+      { tipo: 'pregrado',    mes: 'Ene' },
+      { tipo: 'pregrado',    mes: 'Ene' },
+      { tipo: 'postgrado',   mes: 'Feb' },
+      { tipo: 'academico',   mes: 'Feb' },
+      { tipo: 'funcionario', mes: 'Mar' },
+      { tipo: 'pregrado',    mes: 'Mar' },
+      { tipo: 'postgrado',   mes: 'Abr' },
+      { tipo: 'pregrado',    mes: 'Abr' },
+      { tipo: 'academico',   mes: 'May' },
+      { tipo: 'funcionario', mes: 'May' },
+      { tipo: 'pregrado',    mes: 'Jun' },
+      { tipo: 'postgrado',   mes: 'Jun' },
+      { tipo: 'pregrado',    mes: 'Jul' },
+      { tipo: 'academico',   mes: 'Jul' },
+      { tipo: 'funcionario', mes: 'Ago' },
+    ];
+
+    const actividades = [
+      { categoria: 'deportiva',   tipo_miembro: 'pregrado' },
+      { categoria: 'artistica',   tipo_miembro: 'academico' },
+      { categoria: 'deportiva',   tipo_miembro: 'postgrado' },
+      { categoria: 'tecnologica', tipo_miembro: 'pregrado' },
+      { categoria: 'social',      tipo_miembro: 'funcionario' },
+      { categoria: 'deportiva',   tipo_miembro: 'pregrado' },
+      { categoria: 'recreativa',  tipo_miembro: 'postgrado' },
+      { categoria: 'artistica',   tipo_miembro: 'pregrado' },
+      { categoria: 'tecnologica', tipo_miembro: 'academico' },
+      { categoria: 'deportiva',   tipo_miembro: 'funcionario' },
+      { categoria: 'social',      tipo_miembro: 'pregrado' },
+      { categoria: 'artistica',   tipo_miembro: 'postgrado' },
+    ];
+
+    /*
+     * contar(arr, campo)
+     * Recorre un array de objetos y cuenta cuántas veces aparece
+     * cada valor del campo indicado. Retorna un objeto { valor: cantidad }.
+     * Ej: contar(miembros, 'tipo') → { pregrado: 6, postgrado: 3, ... }
+     */
+    function contar(arr, campo) {
+      const resultado = {};
+      arr.forEach(item => {
+        const clave = item[campo];
+        resultado[clave] = (resultado[clave] || 0) + 1;
+      });
+      return resultado;
+    }
+
+    const porTipo      = contar(miembros, 'tipo');
+    const porCategoria = contar(actividades, 'categoria');
+    const porActTipo   = contar(actividades, 'tipo_miembro');
+    const porMes       = contar(miembros, 'mes');
+
+    // Calcular la categoría con más actividades para el indicador
+    const catFrecuente = Object.entries(porCategoria).sort((a, b) => b[1] - a[1])[0][0];
+
+    // Rellenar indicadores numéricos
+    document.getElementById('total-miembros').textContent    = miembros.length;
+    document.getElementById('total-actividades').textContent = actividades.length;
+    document.getElementById('promedio').textContent          = (actividades.length / miembros.length).toFixed(1);
+    document.getElementById('cat-frecuente').textContent     = catFrecuente;
+
+    /*
+     * Gráfico de torta: distribución de miembros por tipo.
+     * Muestra la proporción de cada tipo en el total de miembros.
+     */
+    new Chart(document.getElementById('g-tipos'), {
+      type: 'pie',
+      data: { labels: Object.keys(porTipo), datasets: [{ data: Object.values(porTipo) }] }
+    });
+
+    /*
+     * Gráfico de barras: cantidad de actividades por categoría.
+     * Permite ver qué tipo de actividad es más popular.
+     */
+    new Chart(document.getElementById('g-categorias'), {
+      type: 'bar',
+      data: {
+        labels: Object.keys(porCategoria),
+        datasets: [{ label: 'Actividades', data: Object.values(porCategoria) }]
+      },
+      options: { plugins: { legend: { display: false } } }
+    });
+
+    /*
+     * Gráfico de barras: cantidad de actividades según el tipo de miembro
+     * que las registró. Permite comparar participación entre tipos.
+     */
+    new Chart(document.getElementById('g-act-tipo'), {
+      type: 'bar',
+      data: {
+        labels: Object.keys(porActTipo),
+        datasets: [{ label: 'Actividades', data: Object.values(porActTipo) }]
+      },
+      options: { plugins: { legend: { display: false } } }
+    });
+
+    /*
+     * Gráfico de línea: miembros registrados por mes.
+     * Los meses sin registros aparecen en 0.
+     * Permite ver la evolución del crecimiento de la comunidad.
+     */
+    const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    new Chart(document.getElementById('g-meses'), {
+      type: 'line',
+      data: {
+        labels: meses,
+        datasets: [{ label: 'Miembros', data: meses.map(m => porMes[m] || 0), fill: false, tension: 0.3 }]
+      }
+    });
+  </script>
+</body>
+</html>
