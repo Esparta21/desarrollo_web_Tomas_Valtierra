@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Inicio – DCC Comunidad{% endblock %}
+
+{% block content %}
+
+<h1>Bienvenido/a</h1>
+<p>Sistema de gestión de actividades recreativas de la comunidad DCC.</p>
+
+<!-- Mensaje de éxito tras un registro, se pasa como parámetro en la URL -->
+{% if request.args.get('ok') %}
+  <p class="mensaje-ok">✓ {{ request.args.get('ok') }}</p>
+{% endif %}
+
+<h2>Últimos miembros registrados</h2>
+
+{% if ultimos %}
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Email</th>
+        <th>Teléfono</th>
+        <th>Comuna</th>
+        <th>Fecha registro</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in ultimos %}
+      <tr>
+        <td>{{ m.nombre }}</td>
+        <td>{{ m.email }}</td>
+        <td>{{ m.telefono }}</td>
+        <td>{{ m.comuna.nombre }}</td>
+        <td>{{ m.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>Aún no hay miembros registrados.</p>
+{% endif %}
+
+{% endblock %}
