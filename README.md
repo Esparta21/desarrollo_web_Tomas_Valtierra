@@ -1,34 +1,71 @@
-# CC5002 - Tarea 1
+# CC5002 - Tarea 2
 
-## Archivos
+## Requisitos
 
-- `registro.html` - Registro de miembros
-- `actividades.html` - Informar actividades
-- `listado.html` - Ver listado de miembros
-- `metricas.html` - Gráficos e indicadores
+- Python 3
+- MySQL corriendo en localhost (puerto 3306)
+- Las dependencias del proyecto:
 
-Para usar el proyecto abrir cualquier archivo directamente en el navegador, no necesita servidor.
+```
+pip install -r requirements.txt
+```
+
+## Configuración de la base de datos
+
+1. Ejecutar `tarea2.sql` en MySQL para crear las tablas
+2. Ejecutar `region-comuna.sql` para cargar regiones y comunas
+3. Crear el usuario con acceso a la base de datos:
+
+```sql
+CREATE USER 'cc5002'@'localhost' IDENTIFIED BY 'programacionweb';
+GRANT ALL PRIVILEGES ON tarea2.* TO 'cc5002'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+## Cómo correr el proyecto
+
+```
+python app.py
+```
+
+Luego abrir http://127.0.0.1:5000 en el navegador.
+
+## Estructura del proyecto
+
+```
+tarea2/
+├── app.py               # Modelos, rutas y lógica del servidor
+├── requirements.txt
+├── static/
+│   └── uploads/         # Archivos subidos por los usuarios
+└── templates/
+    ├── base.html        # Layout común con navbar
+    ├── ruta.html        # Portada con últimos 5 miembros
+    ├── registro.html    # Formulario de registro
+    ├── listado.html     # Listado paginado de miembros
+    └── miembro.html     # Detalle de un miembro y sus actividades
+```
 
 ## Decisiones de diseño
 
 ### Registro
 
-Hay 4 tipos de miembro: pregrado, postgrado, funcionario y académico. Todos tienen campos en común (nombre, apellido, RUT, email) y según el tipo aparecen campos adicionales. El teléfono es opcional para todos.
+El formulario permite registrar un miembro con nombre, email, teléfono y comuna (seleccionada a través de un selector región → comuna). Se pueden agregar hasta 5 actividades por miembro, cada una con nombre, tipo, día, hora de inicio, duración, descripción opcional y archivos adjuntos.
 
-El RUT se valida con el algoritmo de módulo 11. El resto de las validaciones son con regex o comprobaciones simples.
+Los archivos se agregan de a uno por actividad y se guardan en `static/uploads/` con un nombre único basado en timestamp para evitar colisiones. El límite total del formulario es 50 MB.
 
-### Actividades
-
-Se pueden registrar hasta 5 actividades por miembro. Cada actividad requiere al menos un horario (con hora inicio menor que hora fin) y al menos un archivo adjunto. Los datos se guardan en memoria y se pierden al recargar la página, lo cual es suficiente para el prototipo.
+Las validaciones se hacen dos veces: en el cliente con JavaScript (para feedback inmediato) y en el servidor con Python (para seguridad, en caso de que alguien bypasee el JS).
 
 ### Listado
 
-Muestra 15 miembros de ejemplo hardcodeados. Se puede filtrar por nombre, tipo y contacto, ordenar por columna haciendo clic en el encabezado, y paginar de a 5, 10 o 20 filas.
+Muestra los miembros paginados de a 10 ordenados por nombre. Al hacer clic en una fila se navega al detalle del miembro con sus actividades y archivos.
 
-### Métricas
+### Archivos
 
-Los gráficos se hacen con Chart.js usando datos de ejemplo. Se muestran 4 gráficos: miembros por tipo, actividades por categoría, actividades por tipo de miembro y registros por mes.
+Se guardan en disco en `static/uploads/`. La ruta en la base de datos es la ruta absoluta del archivo en el servidor.
 
 ## Librerías usadas
 
-- Chart.js (cargada desde CDN) para los gráficos de métricas
+- Flask — framework web
+- Flask-SQLAlchemy — ORM para interactuar con MySQL
+- PyMySQL — conector MySQL para Python

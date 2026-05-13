@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}{{ m.nombre }} – DCC Comunidad{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('listado') }}">← Volver al listado</a>
+
+<h1>{{ m.nombre }}</h1>
+
+<table style="width:auto; margin-bottom:1.5rem;">
+  <tr><th>Email</th><td>{{ m.email }}</td></tr>
+  <tr><th>Teléfono</th><td>{{ m.telefono }}</td></tr>
+  <tr><th>Comuna</th><td>{{ m.comuna.nombre }}</td></tr>
+  <tr><th>Región</th><td>{{ m.comuna.region.nombre }}</td></tr>
+  <tr><th>Fecha registro</th><td>{{ m.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</td></tr>
+</table>
+
+<h2>Actividades</h2>
+
+{% if m.actividades %}
+  {% for a in m.actividades %}
+  <div style="border:1px solid #ccc; padding:0.75rem; margin-bottom:0.75rem;">
+    <strong>{{ a.nombre }}</strong> — {{ a.tipo }}
+    <p style="margin:0.3rem 0; font-size:0.9rem;">
+      {{ a.dia | capitalize }} a las {{ a.hora_inicio }}, duración {{ a.duracion }}
+    </p>
+    {% if a.descripcion %}
+      <p style="font-size:0.9rem;">{{ a.descripcion }}</p>
+    {% endif %}
+
+    {% if a.fotos %}
+      <p style="font-size:0.85rem; margin-top:0.5rem;"><strong>Archivos:</strong></p>
+      <ul style="font-size:0.85rem;">
+        {% for foto in a.fotos %}
+          <li><a href="/{{ foto.ruta_archivo }}" target="_blank">{{ foto.nombre_archivo }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+  {% endfor %}
+{% else %}
+  <p>Este miembro no tiene actividades registradas.</p>
+{% endif %}
+
+{% endblock %}

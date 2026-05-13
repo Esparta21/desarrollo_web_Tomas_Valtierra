@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Listado – DCC Comunidad{% endblock %}
+
+{% block content %}
+
+<h1>Listado de Miembros</h1>
+<p>{{ total }} miembros registrados. Haz clic en una fila para ver el detalle.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Nombre</th>
+      <th>Email</th>
+      <th>Teléfono</th>
+      <th>Comuna</th>
+      <th>Fecha registro</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for m in miembros %}
+    <!-- Al hacer clic en la fila se navega al detalle del miembro -->
+    <tr style="cursor:pointer;" onclick="window.location='/miembro/{{ m.id }}'">
+      <td>{{ m.nombre }}</td>
+      <td>{{ m.email }}</td>
+      <td>{{ m.telefono }}</td>
+      <td>{{ m.comuna.nombre }}</td>
+      <td>{{ m.fecha_registro.strftime('%d/%m/%Y %H:%M') }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5">No hay miembros registrados.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- Paginación -->
+<div style="margin-top:1rem; display:flex; gap:0.5rem; align-items:center;">
+  {% if pagina > 1 %}
+    <a href="{{ url_for('listado', pagina=pagina-1) }}">← Anterior</a>
+  {% else %}
+    <span style="color:#aaa;">← Anterior</span>
+  {% endif %}
+
+  <span>Página {{ pagina }} de {{ paginas }}</span>
+
+  {% if pagina < paginas %}
+    <a href="{{ url_for('listado', pagina=pagina+1) }}">Siguiente →</a>
+  {% else %}
+    <span style="color:#aaa;">Siguiente →</span>
+  {% endif %}
+</div>
+
+{% endblock %}
