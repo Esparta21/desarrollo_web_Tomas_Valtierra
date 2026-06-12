@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% block title %}Registro – DCC Comunidad{% endblock %}
+
+{% block extra_style %}
+<style>
+  label { display: block; margin-top: 0.75rem; margin-bottom: 0.2rem; }
+  input, select, textarea { width: 100%; padding: 0.35rem; font-size: 1rem; box-sizing: border-box; }
+  fieldset { margin-top: 1.25rem; padding: 0.75rem 1rem; border: 1px solid #ccc; }
+  legend { font-weight: bold; }
+  .error { color: red; font-size: 0.85rem; }
+  .opcional { font-weight: normal; color: #666; font-size: 0.85rem; }
+  .actividad-bloque { border: 1px solid #ccc; padding: 0.75rem; margin-top: 0.75rem; }
+  .lista-archivos { font-size: 0.85rem; margin: 0.25rem 0 0 0; padding-left: 1.2rem; }
+  button { margin-top: 0.5rem; padding: 0.35rem 0.9rem; cursor: pointer; }
+  button[type="submit"] { margin-top: 1.5rem; font-size: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<h1>Registro de Miembro</h1>
+<p>Los campos con <strong>*</strong> son obligatorios.</p>
+
+<form id="form-registro" method="POST" action="/registro" enctype="multipart/form-data" novalidate>
+
+  <!-- Datos personales -->
+  <fieldset>
+    <legend>Datos personales</legend>
+
+    <label for="nombre">Nombre *</label>
+    <input type="text" id="nombre" name="nombre" value="{{ datos.get('nombre', '') }}">
+    {% if errores.get('nombre') %}<span class="error">{{ errores['nombre'] }}</span>{% endif %}
+    <span class="error" id="err-nombre" style="display:none;"></span>
+
+    <label for="email">Correo electrónico *</label>
+    <input type="email" id="email" name="email" value="{{ datos.get('email', '') }}">
+    {% if errores.get('email') %}<span class="error">{{ errores['email'] }}</span>{% endif %}
+    <span class="error" id="err-email" style="display:none;"></span>
+
+    <label for="telefono">Teléfono *</label>
+    <input type="tel" id="telefono" name="telefono" value="{{ datos.get('telefono', '') }}" placeholder="+56 9 1234 5678">
+    {% if errores.get('telefono') %}<span class="error">{{ errores['telefono'] }}</span>{% endif %}
+    <span class="error" id="err-telefono" style="display:none;"></span>
+
+    <label for="region">Región *</label>
+    <select id="region">
+      <option value="">— Seleccione —</option>
+      {% for r in regiones %}
+        <option value="{{ r.id }}">{{ r.nombre }}</option>
+      {% endfor %}
+    </select>
+
+    <label for="comuna_id">Comuna *</label>
+    <select id="comuna_id" name="comuna_id">
+      <option value="">— Seleccione región primero —</option>
+      {% for r in regiones %}
+        {% for c in r.comunas %}
+          <option value="{{ c.id }}" data-region="{{ r.id }}"
+            {% if datos.get('comuna_id') == c.id|string %}selected{% endif %}
+            style="display:none;">{{ c.nombre }}</option>
+        {% endfor %}
+      {% endfor %}
+    </select>
+    {% if errores.get('comuna_id') %}<span class="error">{{ errores['comuna_id'] }}</span>{% endif %}
+    <span class="error" id="err-comuna" style="display:none;"></span>
+  </fieldset>
+
+  <!-- Actividades -->
+  <fieldset>
+    <legend>Actividades *</legend>
+    {% if errores.get('actividades') %}<span class="error">{{ errores['actividades'] }}</span>{% endif %}
+    <span class="error" id="err-actividades" style="display:none;"></span>
+
+    <div id="contenedor-actividades"></div>
+    <button type="button" id="btn-agregar">+ Agregar actividad</button>
+  </fieldset>
+
+  <button type="submit">Registrar</button>
+
+</form>
+
+<script>
+  // ── Región → Comuna ───────────────────────────────────────────────────────
+  document.getElementById('region').addEventListener('change', function () {
+    const regionId = this.value;
+    document.querySelectorAll('#comuna_id option[data-region]').forEach(opt => {
+      opt.style.display = opt.dataset.region === regionId ? '' : 'none';
+    });
+    document.getElementById('comuna_id').value = '';
+  });
+
+  // ── Agregar actividades ───────────────────────────────────────────────────
+  let contActividades = 0;
+
+  document.getElementById('btn-agregar').addEventListener('click', function () {
+    if (contActividades >= 5) { alert('Máximo 5 actividades.'); return; }
+    const i = contActividades++;
+    const div = document.createElement('div');
+    div.className = 'actividad-bloque';
+    div.dataset.index = i;
+    div.innerHTML = `
+      <strong>Actividad ${i + 1}</strong>
+
+      <label>Nombre *</label>
+      <input type="text" name="act_nombre[]" placeholder="Ej: Fútbol">
+      <span class="error" id="err-act-${i}-nombre" style="display:none;"></span>
+
+      <label>Tipo *</label>
+      <select name="act_tipo[]">
+        <option value="">— Seleccione —</option>
+        <option value="arte">Arte</option>
+        <option value="deporte">Deporte</option>
+        <option value="tecnología">Tecnología</option>
+        <option value="social">Social</option>
+        <option value="recreación">Recreación</option>
+        <option value="otra">Otra</option>
+      </select>
+      <span class="error" id="err-act-${i}-tipo" style="display:none;"></span>
+
+      <label>Día *</label>
+      <select name="act_dia[]">
+        <option value="">— Seleccione —</option>
+        <option value="lunes">Lunes</option>
+        <option value="martes">Martes</option>
+        <option value="miércoles">Miércoles</option>
+        <option value="jueves">Jueves</option>
+        <option value="viernes">Viernes</option>
+        <option value="sábado">Sábado</option>
+        <option value="domingo">Domingo</option>
+      </select>
+      <span class="error" id="err-act-${i}-dia" style="display:none;"></span>
+
+      <label>Hora inicio *</label>
+      <input type="time" name="act_hora_inicio[]">
+      <span class="error" id="err-act-${i}-hora" style="display:none;"></span>
+
+      <label>Duración (H:MM) *</label>
+      <input type="text" name="act_duracion[]" placeholder="Ej: 1:30">
+      <span class="error" id="err-act-${i}-duracion" style="display:none;"></span>
+
+      <label>Descripción <span class="opcional">(opcional)</span></label>
+      <textarea name="act_descripcion[]" rows="2"></textarea>
+
+      <label>Fotos/videos * <span class="opcional">(agregar de a uno, máximo 50 MB en total)</span></label>
+      <input type="file" id="file-picker-${i}" accept="image/*,video/*" style="width:auto;">
+      <button type="button" onclick="agregarArchivo(${i})">Agregar archivo</button>
+      <ul class="lista-archivos" id="lista-archivos-${i}"></ul>
+      <span class="error" id="err-act-${i}-fotos" style="display:none;"></span>
+
+      <!-- Contenedor donde se insertan los inputs file reales para el submit -->
+      <div id="inputs-archivos-${i}" style="display:none;"></div>
+    `;
+    document.getElementById('contenedor-actividades').appendChild(div);
+  });
+
+  /*
+   * agregarArchivo(i)
+   * Toma el archivo del picker, crea un nuevo input file con ese archivo
+   * usando DataTransfer (API nativa) y lo agrega al contenedor oculto.
+   * Así se acumulan múltiples archivos por actividad sin base64.
+   */
+  function agregarArchivo(i) {
+    const picker = document.getElementById(`file-picker-${i}`);
+    if (!picker.files[0]) return;
+
+    const archivo = picker.files[0];
+    const lista = document.getElementById(`lista-archivos-${i}`);
+    const contenedor = document.getElementById(`inputs-archivos-${i}`);
+
+    // Crear nuevo input file con el archivo seleccionado
+    const nuevoInput = document.createElement('input');
+    nuevoInput.type = 'file';
+    nuevoInput.name = `act_fotos_${i}[]`;
+    const dt = new DataTransfer();
+    dt.items.add(archivo);
+    nuevoInput.files = dt.files;
+    contenedor.appendChild(nuevoInput);
+
+    // Mostrar nombre en lista visible
+    const li = document.createElement('li');
+    li.textContent = archivo.name;
+    lista.appendChild(li);
+
+    // Limpiar picker para el siguiente archivo
+    picker.value = '';
+  }
+
+  // ── Validación JS ─────────────────────────────────────────────────────────
+  function error(id, msg) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = msg ? 'block' : 'none';
+  }
+
+  document.getElementById('form-registro').addEventListener('submit', function (e) {
+    e.preventDefault();
+    let ok = true;
+
+    const nombre = document.getElementById('nombre').value.trim();
+    if (nombre.length < 2) { error('err-nombre', 'Ingrese su nombre.'); ok = false; }
+    else error('err-nombre', '');
+
+    const email = document.getElementById('email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { error('err-email', 'Correo inválido.'); ok = false; }
+    else error('err-email', '');
+
+    const tel = document.getElementById('telefono').value.trim();
+    if (!tel || !/^\+?[\d\s\-()\\.]{7,15}$/.test(tel)) { error('err-telefono', 'Teléfono inválido.'); ok = false; }
+    else error('err-telefono', '');
+
+    const comuna = document.getElementById('comuna_id').value;
+    if (!comuna) { error('err-comuna', 'Seleccione una comuna.'); ok = false; }
+    else error('err-comuna', '');
+
+    const bloques = document.querySelectorAll('.actividad-bloque');
+    if (bloques.length === 0) { error('err-actividades', 'Agregue al menos una actividad.'); ok = false; }
+    else error('err-actividades', '');
+
+    bloques.forEach((bloque, i) => {
+      const nom  = bloque.querySelector('[name="act_nombre[]"]').value.trim();
+      const tipo = bloque.querySelector('[name="act_tipo[]"]').value;
+      const dia  = bloque.querySelector('[name="act_dia[]"]').value;
+      const hora = bloque.querySelector('[name="act_hora_inicio[]"]').value;
+      const dur  = bloque.querySelector('[name="act_duracion[]"]').value.trim();
+      const inputs = document.querySelectorAll(`#inputs-archivos-${i} input[type="file"]`);
+
+      if (!nom)  { error(`err-act-${i}-nombre`,   'Ingrese un nombre.'); ok = false; } else error(`err-act-${i}-nombre`, '');
+      if (!tipo) { error(`err-act-${i}-tipo`,     'Seleccione un tipo.'); ok = false; } else error(`err-act-${i}-tipo`, '');
+      if (!dia)  { error(`err-act-${i}-dia`,      'Seleccione un día.'); ok = false; } else error(`err-act-${i}-dia`, '');
+      if (!hora) { error(`err-act-${i}-hora`,     'Ingrese la hora de inicio.'); ok = false; } else error(`err-act-${i}-hora`, '');
+      if (!/^\d{1,2}:\d{2}$/.test(dur)) { error(`err-act-${i}-duracion`, 'Formato inválido. Ej: 1:30'); ok = false; } else error(`err-act-${i}-duracion`, '');
+      if (inputs.length === 0) { error(`err-act-${i}-fotos`, 'Agregue al menos un archivo.'); ok = false; } else error(`err-act-${i}-fotos`, '');
+    });
+
+    if (ok) this.submit();
+  });
+</script>
+
+{% endblock %}

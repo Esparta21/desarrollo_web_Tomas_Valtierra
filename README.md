@@ -1,34 +1,38 @@
-# CC5002 - Tarea 1
+# CC5002 - Tarea 3
 
-## Archivos
+## Requisitos
 
-- `registro.html` - Registro de miembros
-- `actividades.html` - Informar actividades
-- `listado.html` - Ver listado de miembros
-- `metricas.html` - Gráficos e indicadores
+Mismos que la Tarea 2. Antes de correr el proyecto ejecutar el script `tabla-comentario.sql` en MySQL para agregar la tabla de comentarios.
 
-Para usar el proyecto abrir cualquier archivo directamente en el navegador, no necesita servidor.
+## Cómo correr el proyecto
 
-## Decisiones de diseño
+```
+pip install -r requirements.txt
+python app.py
+```
 
-### Registro
+Luego abrir http://127.0.0.1:5000 en el navegador.
 
-Hay 4 tipos de miembro: pregrado, postgrado, funcionario y académico. Todos tienen campos en común (nombre, apellido, RUT, email) y según el tipo aparecen campos adicionales. El teléfono es opcional para todos.
+## Nuevas funcionalidades respecto a la Tarea 2
 
-El RUT se valida con el algoritmo de módulo 11. El resto de las validaciones son con regex o comprobaciones simples.
+### Estadísticas (`/estadisticas`)
 
-### Actividades
+Página con 3 gráficos generados con Chart.js. Los datos se obtienen con `fetch` llamando a 3 endpoints:
 
-Se pueden registrar hasta 5 actividades por miembro. Cada actividad requiere al menos un horario (con hora inicio menor que hora fin) y al menos un archivo adjunto. Los datos se guardan en memoria y se pierden al recargar la página, lo cual es suficiente para el prototipo.
+- `/api/miembros-por-dia` — miembros registrados por día (líneas)
+- `/api/actividades-por-tipo` — actividades por tipo (torta)
+- `/api/actividades-por-comuna` — actividades por comuna del miembro (barras)
 
-### Listado
+### Comentarios (`/comentarios`)
 
-Muestra 15 miembros de ejemplo hardcodeados. Se puede filtrar por nombre, tipo y contacto, ordenar por columna haciendo clic en el encabezado, y paginar de a 5, 10 o 20 filas.
+Página con todas las actividades registradas donde se puede comentar en cada una. Los comentarios se cargan y envían con `fetch` sin recargar la página.
 
-### Métricas
+- `GET /api/comentarios/<id>` — carga los comentarios de una actividad
+- `POST /api/comentarios/<id>` — agrega un comentario enviando JSON
 
-Los gráficos se hacen con Chart.js usando datos de ejemplo. Se muestran 4 gráficos: miembros por tipo, actividades por categoría, actividades por tipo de miembro y registros por mes.
+Validaciones del comentario: nombre entre 3 y 80 caracteres, texto mínimo 5 caracteres. Se validan en el cliente y en el servidor.
 
 ## Librerías usadas
 
-- Chart.js (cargada desde CDN) para los gráficos de métricas
+- Chart.js (CDN) — gráficos en el cliente
+- Flask, Flask-SQLAlchemy, PyMySQL — mismo stack que Tarea 2
