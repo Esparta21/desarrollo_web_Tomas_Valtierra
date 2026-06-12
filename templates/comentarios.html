@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block title %}Comentarios – DCC Comunidad{% endblock %}
+
+{% block extra_style %}
+<style>
+  label { display: block; margin-top: 0.75rem; margin-bottom: 0.2rem; font-weight: bold; font-size: 0.85rem; }
+  .actividad-bloque { border: 1px solid #ccc; padding: 0.75rem; margin-bottom: 1.5rem; }
+  .comentario-item { border-left: 3px solid #ccc; padding: 0.4rem 0.75rem; margin-bottom: 0.5rem; font-size: 0.85rem; word-break: break-word; overflow-wrap: break-word; }
+  .comentario-item p { margin: 0.2rem 0; }
+  .error { color: red; font-size: 0.8rem; display: none; }
+  button { margin-top: 0.5rem; padding: 0.35rem 0.9rem; cursor: pointer; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<h1>Comentarios de Actividades</h1>
+
+{% if actividades %}
+  {% for a in actividades %}
+  <div class="actividad-bloque">
+    <strong>{{ a.nombre }}</strong> — {{ a.tipo }}
+    <p style="font-size:0.9rem; margin:0.3rem 0;">
+      {{ a.dia | capitalize }} a las {{ a.hora_inicio }}, duración {{ a.duracion }}
+      — <em>{{ a.miembro.nombre }}</em>
+    </p>
+
+    <!-- Lista de comentarios, se carga con fetch al entrar a la página -->
+    <div id="comentarios-{{ a.id }}" style="margin-top:0.75rem;">
+      <p style="color:#999; font-size:0.85rem;">Cargando comentarios...</p>
+    </div>
+
+    <!-- Formulario para agregar comentario -->
+    <form class="form-comentario" data-actividad="{{ a.id }}" novalidate style="margin-top:0.75rem;">
+      <label>Nombre * (3–80 caracteres)</label>
+      <input type="text" name="nombre" maxlength="80"
+             style="width:100%; padding:0.3rem; font-size:0.9rem; box-sizing:border-box;">
+      <span class="error err-nombre"></span>
+
+      <label>Comentario * (mínimo 5 caracteres)</label>
+      <textarea name="texto" rows="4" cols="50" maxlength="300"
+                style="font-size:0.9rem; box-sizing:border-box; resize:none; width:100%; word-break:break-word;"></textarea>
+      <span class="error err-texto"></span>
+
+      <br>
+      <button type="submit">Agregar comentario</button>
+      <span class="msg-ok" style="color:green; font-size:0.85rem; display:none; margin-left:0.5rem;">
+        ✓ Comentario agregado.
+      </span>
+    </form>
+  </div>
+  {% endfor %}
+{% else %}
+  <p>No hay actividades registradas aún.</p>
+{% endif %}
+
+<script>
+  /*
+   * cargarComentarios(actividadId)
+   * Llama a la API y renderiza los comentarios en el div correspondiente.
+   */
+  function cargarComentarios(actividadId) {
+    fetch(`/api/comentarios/${actividadId}`)
+      .then(res => res.json())
+      .then(data => {
+        const contenedor = document.getElementById(`comentarios-${actividadId}`);
+        if (data.length === 0) {
+          contenedor.innerHTML = '<p style="color:#999; font-size:0.85rem;">Sin comentarios aún.</p>';
+          return;
+        }
+        contenedor.innerHTML = data.map(c => `
+          <div class="comentario-item">
+            <strong>${c.nombre}</strong> <span style="color:#999;">${c.fecha}</span>
+            <p>${c.texto}</p>
+          </div>
+        `).join('');
+      });
+  }
+
+  // Cargar comentarios de cada actividad al entrar a la página
+  document.querySelectorAll('.form-comentario').forEach(form => {
+    const actividadId = form.dataset.actividad;
+    cargarComentarios(actividadId);
+
+    /*
+     * Al hacer submit valida client-side y envía con fetch como JSON.
+     * Si el servidor devuelve errores los muestra en el formulario.
+     * Si todo va bien recarga los comentarios de esa actividad.
+     */
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const nombre    = form.querySelector('[name="nombre"]').value.trim();
+      const texto     = form.querySelector('[name="texto"]').value.trim();
+      const errNombre = form.querySelector('.err-nombre');
+      const errTexto  = form.querySelector('.err-texto');
+      let ok = true;
+
+      if (nombre.length < 3 || nombre.length > 80) {
+        errNombre.textContent = 'El nombre debe tener entre 3 y 80 caracteres.';
+        errNombre.style.display = 'block'; ok = false;
+      } else errNombre.style.display = 'none';
+
+      if (texto.length < 5) {
+        errTexto.textContent = 'El comentario debe tener al menos 5 caracteres.';
+        errTexto.style.display = 'block'; ok = false;
+      } else errTexto.style.display = 'none';
+
+      if (!ok) return;
+
+      fetch(`/api/comentarios/${actividadId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, texto })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.errores) {
+          if (data.errores.nombre) { errNombre.textContent = data.errores.nombre; errNombre.style.display = 'block'; }
+          if (data.errores.texto)  { errTexto.textContent  = data.errores.texto;  errTexto.style.display  = 'block'; }
+          return;
+        }
+        form.reset();
+        const msgOk = form.querySelector('.msg-ok');
+        msgOk.style.display = 'inline';
+        setTimeout(() => msgOk.style.display = 'none', 3000);
+        cargarComentarios(actividadId);
+      });
+    });
+  });
+</script>
+
+{% endblock %}

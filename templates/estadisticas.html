@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Estadísticas – DCC Comunidad{% endblock %}
+
+{% block extra_style %}
+<style>
+  h2 { margin: 2rem 0 0.5rem; }
+  .grafico { border: 1px solid #ccc; padding: 1rem; margin-bottom: 2rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<h1>Estadísticas</h1>
+
+<!-- Gráfico 1: miembros registrados por día (líneas) -->
+<div class="grafico">
+  <h2>Miembros registrados por día</h2>
+  <canvas id="g-miembros-dia"></canvas>
+</div>
+
+<!-- Gráfico 2: actividades por tipo (torta) -->
+<div class="grafico">
+  <h2>Actividades por tipo</h2>
+  <canvas id="g-actividades-tipo"></canvas>
+</div>
+
+<!-- Gráfico 3: actividades por comuna (barras) -->
+<div class="grafico">
+  <h2>Actividades por comuna</h2>
+  <canvas id="g-actividades-comuna"></canvas>
+</div>
+
+<p><a href="{{ url_for('index') }}">← Volver a la portada</a></p>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  /*
+   * Función auxiliar que llama a una URL con fetch y ejecuta un callback
+   * con los datos JSON cuando la respuesta llega.
+   */
+  function cargarDatos(url, callback) {
+    fetch(url)
+      .then(res => res.json())
+      .then(data => callback(data))
+      .catch(err => console.error('Error cargando datos:', url, err));
+  }
+
+  // Gráfico 1: líneas — miembros por día
+  cargarDatos('/api/miembros-por-dia', function (datos) {
+    new Chart(document.getElementById('g-miembros-dia'), {
+      type: 'line',
+      data: {
+        labels: datos.map(d => d.dia),
+        datasets: [{
+          label: 'Miembros',
+          data: datos.map(d => d.total),
+          fill: false,
+          tension: 0.3
+        }]
+      },
+      options: {
+        scales: {
+          x: { title: { display: true, text: 'Día' } },
+          y: { title: { display: true, text: 'Cantidad' }, beginAtZero: true }
+        }
+      }
+    });
+  });
+
+  // Gráfico 2: torta — actividades por tipo
+  cargarDatos('/api/actividades-por-tipo', function (datos) {
+    new Chart(document.getElementById('g-actividades-tipo'), {
+      type: 'pie',
+      data: {
+        labels: datos.map(d => d.tipo),
+        datasets: [{ data: datos.map(d => d.total) }]
+      }
+    });
+  });
+
+  // Gráfico 3: barras — actividades por comuna
+  cargarDatos('/api/actividades-por-comuna', function (datos) {
+    new Chart(document.getElementById('g-actividades-comuna'), {
+      type: 'bar',
+      data: {
+        labels: datos.map(d => d.comuna),
+        datasets: [{
+          label: 'Actividades',
+          data: datos.map(d => d.total)
+        }]
+      },
+      options: {
+        scales: {
+          x: { title: { display: true, text: 'Comuna' } },
+          y: { title: { display: true, text: 'Total actividades' }, beginAtZero: true }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+  });
+</script>
+
+{% endblock %}
